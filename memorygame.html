@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memory Matching Game</title>
+  <link rel="shortcut icon" type="image/jpg" href="Images/fevicon.PNG"/>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;700&display=swap');
+    * { font-family: 'Poppins', sans-serif; box-sizing: border-box; }
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1f1c2c, #928dab);
+      overflow-x: hidden;
+    }
+    /* Themes */
+    body.neon { background: linear-gradient(45deg, #ff6ec4, #7873f5); box-shadow: 0 0 20px #ff6ec4 inset, 0 0 20px #7873f5 inset; }
+    body.galaxy { background: radial-gradient(circle at 30% 30%, #0b0c27, #1a1b50 70%, #000); overflow: hidden; position: relative; }
+    .star { position: absolute; width: 2px; height: 2px; background: white; border-radius: 50%; animation: twinkle linear infinite; opacity: 0; }
+    @keyframes twinkle { 0% { opacity: 0; transform: translateY(0) scale(0.5);} 50% { opacity: 1; transform: translateY(0) scale(1);} 100% { opacity: 0; transform: translateY(0) scale(0.5);} }
+    body.gradient-glass { background: linear-gradient(135deg, rgba(255,0,255,0.15), rgba(0,255,255,0.15)); backdrop-filter: blur(15px); box-shadow: inset 0 0 30px rgba(255,255,255,0.1); }
+
+    #title {
+      width: 100%;
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(12px);
+      border-radius: 0 0 15px 15px;
+      padding: 10px;
+      color: #fff;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    #logo { font-size: 28px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; background: linear-gradient(45deg, #ff9a9e, #fad0c4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    #moves, #time, #best { position: absolute; font-size: 16px; top: 50%; transform: translateY(-50%); color: #fff; font-weight: 500; }
+    #moves { left: 20px; }
+    #time { right: 20px; }
+    #best { bottom: -28px; right: 20px; font-size: 14px; opacity: 0.8; }
+
+    #controls { margin: 15px; }
+    button { background: linear-gradient(45deg, #43e97b, #38f9d7); color: #fff; border: none; border-radius: 25px; padding: 8px 15px; margin: 5px; font-size: 14px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+    button:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 6px 25px rgba(0,0,0,0.4); }
+
+    table { margin-top: 20px; border-spacing: 12px; }
+    td { height: 80px; width: 80px; perspective: 1000px; }
+    .inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; cursor: pointer; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+    .front, .back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 12px; display: flex; justify-content: center; align-items: center; font-size: 30px; }
+    .front { background: rgba(255,255,255,0.15); backdrop-filter: blur(6px); }
+    .back { background: rgba(255,255,255,0.3); transform: rotateY(180deg); }
+
+    #ol { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center; z-index: 2; }
+    #inst, #iol { background: rgba(255,255,255,0.15); backdrop-filter: blur(15px); border-radius: 15px; padding: 25px; color: #fff; width: 80%; max-width: 500px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,0.4); animation: fadeIn 1s ease; }
+    @keyframes fadeIn { from {opacity: 0; transform: scale(0.8);} to {opacity: 1; transform: scale(1);} }
+    #inst li { text-align: left; margin: 6px 0; }
+
+    .confetti { position: fixed; width: 8px; height: 8px; background: hsl(var(--hue),100%,50%); top: -10px; opacity: 0.8; border-radius: 50%; animation: fall 3s linear forwards; }
+    @keyframes fall { to { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+
+    @media (max-width: 768px) {
+      #title { padding: 8px; }
+      #logo { font-size: 22px; }
+      #moves, #time, #best { font-size: 14px; }
+      #controls button { padding: 6px 12px; font-size: 12px; margin: 3px; }
+      table { border-spacing: 8px; }
+      td { width: 60px; height: 60px; }
+      .front, .back { font-size: 22px; }
+    }
+    @media (max-width: 480px) {
+      #logo { font-size: 18px; }
+      #moves, #time, #best { font-size: 12px; }
+      #controls button { padding: 5px 10px; font-size: 10px; margin: 2px; }
+      table { border-spacing: 6px; }
+      td { width: 50px; height: 50px; }
+      .front, .back { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="ol"></div>
+  <div id="title">
+    <span id="logo">Memory Matching Game</span>
+    <span id="moves"></span>
+    <span id="time"></span>
+    <span id="best"></span>
+  </div>
+  <div id="controls">
+    <button onclick="pauseGame()">⏸ Pause</button>
+    <button onclick="resumeGame()">▶ Resume</button>
+    <button onclick="restartGame()">🔄 Restart</button>
+    <button onclick="toggleTheme()">🎨 Theme</button>
+  </div>
+  <center><table cellspacing="0"></table></center>
+
+  <!-- Audio -->
+  <audio id="bgm" loop src="https://www.bensound.com/bensound-music/bensound-buddy.mp3"></audio>
+  <audio id="sMatch" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
+  <audio id="sWrong" src="https://www.soundjay.com/buttons/sounds/button-4.mp3"></audio>
+  <audio id="sWin" src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3"></audio>
+
+  <script>
+    var em = ["💐","🌹","🌻","🏵️","🌺","🌴","🌈","🍓","🍒","🍎","🍉","🍊","🥭","🍍","🍋","🍏","🍐","🥝","🍇","🥥","🍅","🌶️","🍄","🧁","🎂","🍬","🍩","🍫","🎈","⚽","🏀","🎲","🎯","🎸","🎧"];
+    var pre="", pID, ppID=0, turn=0, moves, rem, noItems, paused=false, mode, timer, timeLeft;
+    var bgm = document.getElementById('bgm');
+
+    window.onload = function(){
+      $('#ol').html(`<center><div id="inst"><h2>Welcome 🎉</h2><p>Select Difficulty</p>
+      <button onclick="start(3,4, 'Easy',60)">Easy</button>
+      <button onclick="start(4,4,'Medium',45)">Medium</button>
+      <button onclick="start(4,5,'Hard',30)">Hard</button>
+      <button onclick="start(6,6,'Expert',20)">Expert</button></div></center>`);
+    }
+
+    function start(r,l,diff,limit){
+      moves=0; paused=false;
+      $('#moves').html("Moves: 0");
+      rem = r*l/2; noItems = rem; mode=diff; timeLeft=limit;
+      $('#time').html("⏳ "+timeLeft+"s");
+
+      // Start BGM if not playing
+      if(bgm.paused) bgm.play();
+
+      clearInterval(timer);
+      timer=setInterval(()=>{
+        if(!paused){
+          timeLeft--;
+          $('#time').html("⏳ "+timeLeft+"s");
+          if(timeLeft<=0) timeOver();
+        }
+      },1000);
+
+      let items=[];
+      for(let i=0;i<noItems;i++) items.push(em[i]);
+      for(let i=0;i<noItems;i++) items.push(em[i]);
+      items.sort(()=>0.5-Math.random());
+
+      $('table').html(""); let n=1;
+      for(let i=0;i<r;i++){
+        $('table').append("<tr>");
+        for(let j=0;j<l;j++){
+          $('table').append(`<td id='${n}' onclick="change(${n})"><div class='inner'><div class='front'></div><div class='back'><p>${items[n-1]}</p></div></div></td>`);
+          n++;
+        }
+        $('table').append("</tr>");
+      }
+      $('#ol').fadeOut(500);
+    }
+
+    function change(x){
+      if(paused) return;
+      let i = "#"+x+" .inner";
+      let b = "#"+x+" .back";
+      if(turn==2 || $(i).attr("flip")=="block" || ppID==x) return;
+      $(i).css("transform","rotateY(180deg)");
+      if(turn==1){
+        turn=2;
+        if(pre!=$(b).text()){
+          document.getElementById('sWrong').play();
+          setTimeout(()=>{
+            $(pID).css("transform","rotateY(0deg)");
+            $(i).css("transform","rotateY(0deg)");
+          },800);
+        } else {
+          document.getElementById('sMatch').play();
+          rem--;
+          $(i).attr("flip","block");
+          $(pID).attr("flip","block");
+        }
+        setTimeout(()=>{ turn=0; moves++; $('#moves').html("Moves: "+moves);},900);
+      } else {
+        pre=$(b).text(); ppID=x; pID=i; turn=1;
+      }
+      if(rem==0) win();
+    }
+
+    function timeOver(){
+      clearInterval(timer);
+      bgm.pause();
+      $('#ol').html(`<center><div id='iol'><h2>⏳ Time Over!</h2><p>You ran out of time!</p><button onclick="location.reload()">Try Again</button></div></center>`).fadeIn(500);
+    }
+
+    function win(){
+      clearInterval(timer);
+      document.getElementById('sWin').play();
+      bgm.pause();
+      for(let i=0;i<40;i++){
+        let conf=document.createElement('div');
+        conf.classList.add('confetti');
+        conf.style.left=Math.random()*100+"vw";
+        conf.style.setProperty('--hue', Math.floor(Math.random()*360));
+        document.body.appendChild(conf);
+        setTimeout(()=>conf.remove(),3000);
+      }
+      $('#ol').html(`<center><div id='iol'><h2>Congrats 🎉</h2><p>You completed ${mode} in ${moves} moves with ${timeLeft}s left</p><button onclick="location.reload()">Play Again</button></div></center>`).fadeIn(700);
+    }
+
+    function pauseGame(){ paused=true; bgm.pause(); }
+    function resumeGame(){ paused=false; if(bgm.paused) bgm.play(); }
+    function restartGame(){ location.reload(); }
+
+    var themes = ["neon","galaxy","gradient-glass"];
+    var currentTheme = 0;
+    var galaxyStars = [];
+    function toggleTheme(){
+      document.body.classList.remove(themes[currentTheme]);
+      if(themes[currentTheme]==="galaxy"){ galaxyStars.forEach(s=>s.remove()); galaxyStars=[]; }
+      currentTheme=(currentTheme+1)%themes.length;
+      document.body.classList.add(themes[currentTheme]);
+      if(themes[currentTheme]==="galaxy"){
+        for(let i=0;i<100;i++){
+          let star = document.createElement("div");
+          star.classList.add("star");
+          star.style.left = Math.random()*100 + "vw";
+          star.style.top = Math.random()*100 + "vh";
+          star.style.animationDuration = 2 + Math.random()*3 + "s";
+          star.style.width = star.style.height = (1 + Math.random()*2) + "px";
+          document.body.appendChild(star);
+          galaxyStars.push(star);
+        }
+      }
+    }
+  </script>
+</body>
+</html>
